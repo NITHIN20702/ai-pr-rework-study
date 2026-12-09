@@ -19,12 +19,12 @@ df["any_post_review"] = (df["post_review_commits"] > 0).astype(int)
 df["touched_30d_any"] = (df["files_touched_30d"] > 0).astype(float)
 df.loc[df["files_touched_30d"].isna(), "touched_30d_any"] = np.nan
 
-# unmatched medians, for the Discussion ("did matching change the picture?")
+# unmatched medians
 print("UNMATCHED medians:")
 print(df.groupby("group")[["lines", "changed_files", "hours_to_merge", "n_review_rounds",
                            "post_review_commits"]].median(), "\n")
 
-# ---- coarsened exact matching: same repo + same size bin, 1:1 without replacement ----
+# Coarsened exact matching: same repo and size bin, 1:1 without replacement
 df["lbin"] = pd.cut(df["lines"], LINE_BINS, labels=False)
 df["fbin"] = pd.cut(df["changed_files"], FILE_BINS, labels=False)
 
@@ -114,10 +114,10 @@ for grp in ("agent", "human"):
         r, p = stats.pointbiserialr(s3.touched_30d_any, s3.post_review_commits)
         print(f"  {grp}: r_pb = {r:.3f}, p = {p:.3g}, n = {len(s3)}")
 
-# merge rate, useful context for RQ1
+# merge rate
 print("\nmerge rate:", m.groupby("group")["merged_at"].apply(lambda s: s.notna().mean()).to_dict())
 
-# ---- extra facts for the paper ----
+# Additional statistics
 print("\nshare of matched PRs that received >=1 review:",
       m.groupby("group")["first_review_at"].apply(lambda s: round(s.notna().mean(), 3)).to_dict())
 tab = pd.crosstab(m.group, m.first_review_at.notna())
@@ -133,7 +133,7 @@ print(merged.groupby("group")["hours_to_merge"].quantile([.25, .5, .75]).unstack
 print("\npairs per repo:")
 print(m[m.group == "agent"].groupby("repo").size().sort_values(ascending=False).to_string())
 
-# per-agent breakdown (only report agents with enough PRs, e.g. >= 30)
+# per-agent breakdown
 if "agent" in m:
     print("\nper agent (matched agent PRs):")
     print(m[m.group == "agent"].groupby("agent")[
@@ -143,7 +143,7 @@ with open(OUT / "results_table.tex", "w") as f:
     f.write(res[["metric", "median_agent", "median_human", "p_holm", "effect"]]
             .to_latex(index=False, float_format="%.3g"))
 
-# ---- figure for RQ2 ----
+# RQ2 figure
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
