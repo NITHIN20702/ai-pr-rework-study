@@ -16,7 +16,7 @@ for name in WANTED:
     if (dest / name).exists():
         print(f"already have {name}")
         continue
-    # exact file name match (so all_pull_request.parquet is NOT picked); shortest path wins
+    # exact file name match; shortest path wins
     matches = sorted((f for f in files if f.split("/")[-1] == name), key=len)
     if not matches:
         raise SystemExit(f"Could not find {name} in {REPO}. Files there:\n" + "\n".join(files))
