@@ -14,15 +14,15 @@ OUT = ROOT / "output"
 for d in (DATA, CACHE, OUT):
     d.mkdir(parents=True, exist_ok=True)
 
-# ---- study parameters (report all of these in the Methodology section) ----
+# Study parameters
 MIN_AGENT_PRS = 30        # closed agent PRs a repo needs to be eligible
 MIN_HUMAN_PRS = 30        # closed human PRs in the same window
-N_REPOS = 20              # instructor: 20-30
-MAX_AGENT_PER_REPO = 80   # random sample of closed agent PRs per repo (size lookup only: 1 API call each)
+N_REPOS = 20
+MAX_AGENT_PER_REPO = 80   # random sample of closed agent PRs per repo
 MAX_HUMAN_PER_REPO = 160  # random sample of human PRs per repo (more humans -> more size matches)
-MAX_PAIRS_PER_REPO = 40   # matched pairs per repo that get the full (expensive) history collected
+MAX_PAIRS_PER_REPO = 40   # matched pairs per repo that get full histories
 REWORK_WINDOW_DAYS = 30   # RQ3
-MAX_FILES_FOR_RQ3 = 20    # skip file-history lookups for huge PRs (report this)
+MAX_FILES_FOR_RQ3 = 20    # skip file-history lookups for very large PRs
 SEED = 42
 
 # size bins for matching (lines = additions + deletions; files = changed files)
@@ -57,7 +57,7 @@ def gh(url, params=None):
     while True:
         try:
             r = SESSION.get(url, params=params, timeout=60)
-        except requests.RequestException as e:       # network hiccup: wait and retry
+        except requests.RequestException as e:       # network error: retry
             tries += 1
             if tries > 8:
                 raise
@@ -71,10 +71,10 @@ def gh(url, params=None):
                 wait = int(r.headers["Retry-After"]) + 2
             else:
                 wait = int(r.headers.get("X-RateLimit-Reset", time.time() + 60)) - time.time() + 5
-            print(f"GitHub rate limit reached, waiting {wait/60:.1f} min (this is normal) ...", flush=True)
+            print(f"GitHub rate limit reached, waiting {wait/60:.1f} min ...", flush=True)
             time.sleep(max(wait, 5))
             continue
-        if r.status_code >= 500:                     # GitHub server hiccup: retry, then give up on this one request
+        if r.status_code >= 500:                     # server error: retry, then skip
             tries += 1
             if tries <= 4:
                 print(f"GitHub server error {r.status_code}, retrying in 30s ...", flush=True)
