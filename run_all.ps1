@@ -1,13 +1,9 @@
-# =====================================================================
-#  Runs the whole analysis on Windows.
-#  Start it from PowerShell, inside the unzipped "paper" folder, with:
-#      powershell -ExecutionPolicy Bypass -File .\run_all.ps1
-#  You can run it again at any time: finished steps are skipped or resumed.
-# =====================================================================
+# Runs the full analysis on Windows.
+# Usage: powershell -ExecutionPolicy Bypass -File .\run_all.ps1
 $ErrorActionPreference = "Stop"
 Set-Location -Path $PSScriptRoot
 
-# ---- 1. find Python ----
+# Find Python
 $py = $null
 foreach ($cmd in @("python", "py")) {
     if (Get-Command $cmd -ErrorAction SilentlyContinue) {
@@ -22,12 +18,12 @@ if (-not $py) {
 }
 Write-Host "Using $(& $py --version)" -ForegroundColor Green
 
-# ---- 2. install packages ----
+# Install packages
 Write-Host "`n[1/5] Installing Python packages..." -ForegroundColor Cyan
 & $py -m pip install --quiet --upgrade pandas pyarrow scipy matplotlib requests huggingface_hub
 if ($LASTEXITCODE -ne 0) { Write-Host "pip install failed (see above)." -ForegroundColor Red; exit 1 }
 
-# ---- 3. GitHub token (kept only for this PowerShell session, never saved to disk) ----
+# GitHub token (current session only)
 if (-not $env:GITHUB_TOKEN) {
     Write-Host "`nPaste your GitHub token (classic, 'public_repo' scope). It will not be shown or saved." -ForegroundColor Yellow
     $secure = Read-Host "GitHub token" -AsSecureString
@@ -41,17 +37,17 @@ function Run-Step($label, $script) {
     Write-Host "`n$label" -ForegroundColor Cyan
     & $py $script
     if ($LASTEXITCODE -ne 0) {
-        Write-Host "`n$script stopped with an error. Copy everything above and send it to Claude." -ForegroundColor Red
+        Write-Host "`n$script stopped with an error." -ForegroundColor Red
         exit 1
     }
 }
 
 Run-Step "[2/5] Downloading AIDev dataset..."                          "00_download_aidev.py"
 Run-Step "[3/5] Selecting repositories..."                              "01_select_repos.py"
-Run-Step "[4/5] Collecting PR data from GitHub (this takes HOURS - leave it running)..." "02_collect_github.py"
+Run-Step "[4/5] Collecting PR data from GitHub (this can take several hours)..." "02_collect_github.py"
 Run-Step "[5/5] Matching and statistics..."                             "03_match_and_analyze.py" | Tee-Object -FilePath "..\output\analysis_printout.txt"
 
-# copy the figure to where the paper expects it
+# Copy the figure
 Copy-Item "..\output\rq2_postreview_commits.pdf" "..\figures\" -Force
-Write-Host "`nDONE. Send Claude these files from the 'output' folder:" -ForegroundColor Green
+Write-Host "`nDONE. Results are in the 'output' folder:" -ForegroundColor Green
 Write-Host "  analysis_printout.txt, results.csv, sample_funnel.csv"
