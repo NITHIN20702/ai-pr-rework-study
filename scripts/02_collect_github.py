@@ -120,12 +120,12 @@ for _, r in cand.iterrows():
                       "merged_at": None if pd.isna(a.merged_at) else str(a.merged_at),
                       "group": "agent", "agent": a.agent} for a in ag.itertuples()]
 
-    # Phase A (cheap): one call per PR to get its size
+    # Phase A: get PR sizes
     print(f"  [{len(selected)}/{N_REPOS}] {repo}: getting size of {len(rows)} sampled PRs ...", flush=True)
     for row in rows:
         pr = gh(f"{API}/repos/{repo}/pulls/{row['number']}") or {}
         row["author"] = row["author"] or (pr.get("user") or {}).get("login")
-        # take dates from GitHub for BOTH groups so they have the same format and source
+        # use GitHub dates for both groups
         head = ((pr.get("head") or {}).get("ref") or "").lower()
         if row["group"] == "human" and head.startswith(AGENT_BRANCH_PREFIXES):
             row["bin"] = None          # agent PR that AIDev missed: drop it from the human group
@@ -148,7 +148,7 @@ for _, r in cand.iterrows():
     rnd.shuffle(pairs)
     pairs = pairs[:MAX_PAIRS_PER_REPO]
 
-    # Phase C (expensive): full history only for matched PRs
+    # Phase C: full history for matched PRs
     todo = [x for p in pairs for x in p]
     print(f"    {len(pairs)} matched pairs -> collecting full history for {len(todo)} PRs", flush=True)
     for i, row in enumerate(todo, 1):
