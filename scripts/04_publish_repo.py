@@ -92,5 +92,3 @@ for rel in FILES:
 
 url = f"https://github.com/{login}/{REPO_NAME}"
 print(f"\nDONE: {url}")
-print("Paste this into main.tex in place of \\todo{repository URL}:")
-print(f"  \\url{{{url}}}")
